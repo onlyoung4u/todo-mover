@@ -2,7 +2,7 @@
 title: 在應用程式退役前備份 Microsoft To Do
 description: 在 2027 年 6 月 30 日 Microsoft To Do 應用程式退役前，於瀏覽器本機匯出完整的無損 JSON 備份，包含清單、工作、步驟、備註、提醒與附件。
 answer: 在 To Do 搬家中使用 Microsoft 帳戶登入，確認平常使用 To Do 的時區，匯出無損的 JSON 備份（todo-backup.json）。所有處理都在瀏覽器本機完成，日後無需登入也能離線轉換為其他應用程式格式。
-updated: 2026-11-20
+updated: 2026-12-12
 target: backup
 steps:
   - name: 開啟匯出工具並登入
@@ -33,13 +33,13 @@ draft: false
 
 Microsoft 已宣布 **Microsoft To Do 全平台應用程式將於 2027 年 6 月 30 日退役**（涵蓋 Windows、Mac、iOS、Android 與網頁版），個人帳戶與公司或學校帳戶均受影響；底層服務與 API 會在之後另行公布的日期停止。現有工作不會自動遷移至 Microsoft Planner，且個人 Microsoft 帳戶無法使用 Planner。
 
-盡早保留一份本機完整備份，能讓你從容挑選下一款工作管理工具，不必擔心臨近停服或介面變動。
+盡早保留一份本機完整備份，能讓你從容挑選下一款工作管理工具，不必擔心臨近應用程式退役或介面停止。
 
 ## JSON 備份裡保存了什麼
 
 `todo-backup.json` 同時保存了去識別化的 Microsoft Graph 原始回應與正規化後的結構化欄位：
 
-- 所選的全部清單（含共用清單與 Outlook 已標幟郵件清單）
+- 所選的全部清單（介面回傳的共用清單與 Outlook 已標幟郵件清單也會一併保存，但這兩類尚未在含對應資料的真實帳號上驗證）
 - 工作標題、狀態、重要性、備註與類別
 - 子工作步驟與勾選狀態
 - 到期日、開始日期、提醒時間與重複規則

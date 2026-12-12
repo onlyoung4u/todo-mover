@@ -14,7 +14,7 @@ export const config = {
   /** 作者主站（Alchemew），页脚署名、隐私声明与完成页"后续工具"入口指向这里。 */
   authorUrl: "https://alchemew.com",
   authorName: "Alchemew",
-  /** Microsoft To Do 停止服务日期（SPEC 第 1 节）。 */
+  /** Microsoft To Do 应用退役日期（SPEC 第 1 节；底层服务与 API 另有更晚的关停时间）。 */
   shutdownDate: "2027-06-30",
 } as const;
 

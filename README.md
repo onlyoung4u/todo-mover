@@ -109,11 +109,12 @@ Build **separately for each environment** with its own variables. Don't deploy t
 
 ```
 src/
-  pages/          # Root language redirect, landing, guides, FAQ, export tool, robots.txt, llms*.txt, MSAL redirect, 404
+  pages/          # Root language redirect, landing, guides, FAQ, privacy, terms, export tool, robots.txt, llms*.txt, MSAL redirect, 404
   layouts/        # Base.astro: lang, title, canonical, hreflang, OG / Twitter Card, PUBLIC_NOINDEX
   components/     # landing/ (static Astro components & JsonLd), app/ (React export tool)
   content/        # Minimal public example guides and FAQs (replaced by private-content/ when non-empty)
   content.config.ts # Content collection schemas and private-content/ fallback resolution
+  legal/          # Privacy policy and terms of service text (en, zh-CN, zh-TW)
   lib/            # Content helpers, UTC date formatting, JSON-LD, llms*.txt, and build helpers
   core/           # Plain TypeScript: Graph fetching, normalization, exporters (no React/Astro)
   i18n/           # UI strings (en, zh-CN, zh-TW)

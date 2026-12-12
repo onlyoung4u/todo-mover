@@ -1,4 +1,4 @@
-updated: 2026-11-20
+updated: 2026-12-12
 items:
   - q: Microsoft To Do 什麼時候退役？現有工作會怎樣？
     a: |
@@ -16,7 +16,7 @@ items:
     a: |
       建議每次都勾選「JSON 完整備份」（todo-backup.json）。它是無損格式，保留了 Microsoft 原始回應與整理後的結構化欄位。
 
-      之後即使 Microsoft To Do 已經停服，你也可以在不登入的情況下把這份 JSON 重新匯入本站，離線轉換為 CSV、Markdown、ICS、Todoist CSV 或 Things 3。
+      之後即使 Microsoft To Do 應用程式已經退役、介面也已停止，你也可以在不登入的情況下把這份 JSON 重新匯入本站，離線轉換為 CSV、Markdown、ICS、Todoist CSV 或 Things 3。
 
   - q: 為什麼匯出結果裡沒有「我的一天」和清單群組？
     a: |

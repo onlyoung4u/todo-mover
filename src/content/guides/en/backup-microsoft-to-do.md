@@ -2,7 +2,7 @@
 title: How to back up Microsoft To Do before the apps retire
 description: Export a complete local JSON backup of your Microsoft To Do lists, tasks, steps, notes, reminders, and attachments before June 30, 2027.
 answer: Sign in with your Microsoft account in To Do Mover, pick the time zone you normally use Microsoft To Do in, and export the lossless JSON backup (todo-backup.json). Everything runs locally in your browser and can be converted to other formats offline later.
-updated: 2026-11-20
+updated: 2026-12-12
 target: backup
 steps:
   - name: Open the export tool and sign in
@@ -39,7 +39,7 @@ Taking a complete backup now gives you a permanent, portable copy of your tasks 
 
 The `todo-backup.json` file stores both the cleaned raw responses from Microsoft Graph (with account email metadata stripped) and normalized task fields:
 
-- All selected lists, including shared lists and Outlook flagged-email lists
+- All selected lists. Shared lists and Outlook flagged-email lists are saved too when the API returns them, though neither has been verified yet on a real account that has them
 - Task titles, statuses, importance levels, notes, and categories
 - Sub-task checklist steps and completion states
 - Due dates, start dates, reminders, and recurrence rules
