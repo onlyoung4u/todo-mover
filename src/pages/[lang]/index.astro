@@ -4,7 +4,7 @@ import Header from "../../components/landing/Header.astro";
 import Footer from "../../components/landing/Footer.astro";
 import JsonLd from "../../components/landing/JsonLd.astro";
 import { getLocaleStaticPaths, getTranslator, localizedPath, type Locale } from "../../i18n";
-import { config } from "../../config";
+import { authorEntity, config } from "../../config";
 import { daysUntil } from "../../core/countdown";
 import { EXPORTERS, EXPORTER_ORDER } from "../../core/exporters";
 import type { ExporterId } from "../../core/exporters/types";
@@ -45,6 +45,7 @@ const landingLd = buildLandingJsonLd({
   description: t("site.description"),
   repoUrl: config.repoUrl,
   faqUrl: faqEntry ? abs(localizedPath(lang, "/faq/")) : undefined,
+  author: authorEntity,
 });
 ---
 

@@ -13,6 +13,7 @@ export const config = {
   repoUrl: "https://github.com/onlyoung4u/todo-mover",
   /** 作者主站（Alchemew），页脚署名、隐私声明与完成页"后续工具"入口指向这里。 */
   authorUrl: "https://alchemew.com",
+  authorName: "Alchemew",
   /** Microsoft To Do 停止服务日期（SPEC 第 1 节）。 */
   shutdownDate: "2027-06-30",
 } as const;
@@ -25,6 +26,16 @@ export function authorUrlFor(locale: Locale, path = "/"): string {
   const prefix = locale === "en" ? "" : `/${locale}`;
   return `${config.authorUrl}${prefix}${path}`;
 }
+
+/**
+ * 结构化数据里的作者 / 发布者实体，与主站首页 JSON-LD 的 Person 节点（`#maker`）同一 `@id`，
+ * 让搜索引擎与 AI 答案引擎把工具站识别为同一作者的作品。
+ */
+export const authorEntity = {
+  id: `${config.authorUrl}/#maker`,
+  name: config.authorName,
+  url: `${config.authorUrl}/`,
+} as const;
 
 /** 简体中文显示国内打赏链接，其他语言显示海外链接（SPEC 14.1）。 */
 export function donateUrlFor(locale: Locale): string | undefined {

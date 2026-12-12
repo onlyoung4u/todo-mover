@@ -14,6 +14,14 @@ describe("serializeJsonLd", () => {
   });
 });
 
+const author = { id: "https://example.com/#maker", name: "Maker", url: "https://example.com/" };
+const authorRef = {
+  "@type": "Person",
+  "@id": "https://example.com/#maker",
+  name: "Maker",
+  url: "https://example.com/",
+};
+
 describe("buildLandingJsonLd", () => {
   it("outputs WebSite and SoftwareApplication in @graph", () => {
     const ld = buildLandingJsonLd({
@@ -40,6 +48,24 @@ describe("buildLandingJsonLd", () => {
       isAccessibleForFree: true,
       softwareHelp: "https://todomover.example.com/en/faq/",
     });
+    expect(graph[1]).not.toHaveProperty("author");
+    expect(graph[0]).not.toHaveProperty("publisher");
+  });
+
+  it("links author and publisher to the maker entity when provided", () => {
+    const ld = buildLandingJsonLd({
+      siteUrl: "https://todomover.example.com",
+      pageUrl: "https://todomover.example.com/en/",
+      lang: "en",
+      siteName: "To Do Mover",
+      description: "Export Microsoft To Do tasks in your browser.",
+      repoUrl: "https://github.com/onlyoung4u/todo-mover",
+      author,
+    });
+
+    const graph = ld["@graph"] as Record<string, unknown>[];
+    expect(graph[0]?.["publisher"]).toEqual(authorRef);
+    expect(graph[1]).toMatchObject({ author: authorRef, publisher: authorRef });
   });
 });
 
@@ -116,6 +142,13 @@ describe("buildGuideJsonLd", () => {
 
     const graph = ld["@graph"] as Record<string, unknown>[];
     expect(graph.map((n) => n["@type"])).toEqual(["TechArticle", "BreadcrumbList"]);
+    expect(graph[0]).not.toHaveProperty("author");
+  });
+
+  it("adds author and publisher to the TechArticle when provided", () => {
+    const ld = buildGuideJsonLd({ ...baseInput, steps: [], faq: [], author });
+    const graph = ld["@graph"] as Record<string, unknown>[];
+    expect(graph[0]).toMatchObject({ author: authorRef, publisher: authorRef });
   });
 
   it("uses UTC date for dateModified regardless of hour near midnight", () => {

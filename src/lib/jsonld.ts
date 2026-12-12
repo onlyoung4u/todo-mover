@@ -16,6 +16,24 @@ export function serializeJsonLd(data: JsonLdObject): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
 
+/** 作者实体：Alchemew 主站首页输出的 Person 节点（`<主站>/#maker`），用于跨子域名的作者 / 发布者关联。 */
+export interface AuthorEntity {
+  id: string;
+  name: string;
+  url: string;
+}
+
+function buildAuthorRef(author: AuthorEntity): JsonLdObject {
+  return { "@type": "Person", "@id": author.id, name: author.name, url: author.url };
+}
+
+/** author 与 publisher 都指向同一位独立开发者；未提供作者时不输出这两个字段。 */
+function authorProps(author: AuthorEntity | undefined): JsonLdObject {
+  if (!author) return {};
+  const ref = buildAuthorRef(author);
+  return { author: ref, publisher: ref };
+}
+
 export function buildBreadcrumbNode(items: readonly BreadcrumbItem[]): JsonLdObject {
   return {
     "@type": "BreadcrumbList",
@@ -43,6 +61,7 @@ export interface LandingJsonLdInput {
   description: string;
   repoUrl: string;
   faqUrl?: string;
+  author?: AuthorEntity;
 }
 
 /** 落地页 JSON-LD：WebSite + SoftwareApplication。 */
@@ -57,6 +76,7 @@ export function buildLandingJsonLd(input: LandingJsonLdInput): JsonLdObject {
     name: input.siteName,
     description: input.description,
     inLanguage: input.lang,
+    ...(input.author ? { publisher: buildAuthorRef(input.author) } : {}),
   };
 
   const app: JsonLdObject = {
@@ -76,6 +96,7 @@ export function buildLandingJsonLd(input: LandingJsonLdInput): JsonLdObject {
     license: "https://www.gnu.org/licenses/agpl-3.0.html",
     sameAs: [input.repoUrl],
     ...(input.faqUrl ? { softwareHelp: input.faqUrl } : {}),
+    ...authorProps(input.author),
   };
 
   return {
@@ -97,6 +118,7 @@ export interface GuideJsonLdInput {
   faq: readonly QaItem[];
   sources: readonly GuideSource[];
   breadcrumbs: readonly BreadcrumbItem[];
+  author?: AuthorEntity;
 }
 
 /**
@@ -127,6 +149,7 @@ export function buildGuideJsonLd(input: GuideJsonLdInput): JsonLdObject {
       url: origin,
     },
     ...(input.sources.length > 0 ? { citation: input.sources.map((s) => s.url) } : {}),
+    ...authorProps(input.author),
   };
 
   const graph: JsonLdObject[] = [article, buildBreadcrumbNode(input.breadcrumbs)];
