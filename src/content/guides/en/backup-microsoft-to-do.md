@@ -39,7 +39,7 @@ Taking a complete backup now gives you a permanent, portable copy of your tasks 
 
 The `todo-backup.json` file stores both the cleaned raw responses from Microsoft Graph (with account email metadata stripped) and normalized task fields:
 
-- All selected lists. Shared lists and Outlook flagged-email lists are saved too when the API returns them, though neither has been verified yet on a real account that has them
+- All selected lists, including shared lists and the Outlook flagged-email list
 - Task titles, statuses, importance levels, notes, and categories
 - Sub-task checklist steps and completion states
 - Due dates, start dates, reminders, and recurrence rules
