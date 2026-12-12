@@ -164,6 +164,9 @@ const zhCN: Messages = {
   "app.formats.ticktick":
     "要迁移到滴答清单 / TickTick？推荐直接使用它们自带的“从 Microsoft To Do 导入”，本工具的 JSON 备份可作为保险。",
   "app.formats.ticktickLink": "官方帮助",
+  "app.formats.todoist":
+    "要迁移到 Todoist？还能登录 Microsoft To Do 时，推荐在 Todoist 网页版用官方导入器直接导入，它还能带上已完成任务和提醒；下面的 Todoist CSV 适合手头只有旧 JSON 备份时使用。",
+  "app.formats.todoistLink": "官方导入器",
   "app.formats.recommended": "推荐",
   "app.formats.losses": "会丢失",
   "app.formats.appleOnly": "仅适用于 macOS / iOS。",

@@ -164,6 +164,9 @@ const zhTW: Messages = {
   "app.formats.ticktick":
     "要遷移到 TickTick / 滴答清單？建議直接使用它們內建的「從 Microsoft To Do 匯入」，本工具的 JSON 備份可作為保險。",
   "app.formats.ticktickLink": "官方說明",
+  "app.formats.todoist":
+    "要遷移到 Todoist？還能登入 Microsoft To Do 時，建議在 Todoist 網頁版用官方匯入工具直接匯入，它還能帶上已完成工作與提醒；下方的 Todoist CSV 適合手邊只有舊 JSON 備份時使用。",
+  "app.formats.todoistLink": "官方匯入工具",
   "app.formats.recommended": "推薦",
   "app.formats.losses": "會遺失",
   "app.formats.appleOnly": "僅適用於 macOS / iOS。",

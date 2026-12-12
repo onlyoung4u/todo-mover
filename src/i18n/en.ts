@@ -173,6 +173,9 @@ const en = {
   "app.formats.ticktick":
     "Moving to TickTick or 滴答清单? Their built-in “Import from Microsoft To Do” is the easiest route. Keep the JSON backup from here as a safety net.",
   "app.formats.ticktickLink": "Official help",
+  "app.formats.todoist":
+    "Moving to Todoist? While you can still sign in to Microsoft To Do, Todoist's official importer on the web is the better route: it also brings over completed tasks and reminders. The Todoist CSV below is for when you only have an old JSON backup.",
+  "app.formats.todoistLink": "Todoist importer",
   "app.formats.recommended": "Recommended",
   "app.formats.losses": "What gets lost",
   "app.formats.appleOnly": "Only for macOS and iOS.",

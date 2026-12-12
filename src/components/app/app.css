@@ -727,10 +727,16 @@
   font-size: 0.875rem;
 }
 
-.ticktick-tip {
+.format-tips {
+  display: grid;
+  gap: 6px;
   margin: 0 0 16px;
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+.format-tips p {
+  margin: 0;
 }
 
 .export-bar {

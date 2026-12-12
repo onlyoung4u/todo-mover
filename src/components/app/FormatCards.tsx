@@ -101,6 +101,9 @@ function FormatOptions({
   }
 }
 
+/** Todoist 官方的 Microsoft To Do 导入器（只能在网页版使用，三种语言共用同一页面） */
+const TODOIST_IMPORTER = "https://www.todoist.com/importer/microsoft-todo";
+
 /** 卡片上显示的文件类型 */
 const EXT: Record<ExporterId, string> = {
   json: ".json",
@@ -120,13 +123,21 @@ export function FormatCards({ formats, thingsAvailable, onToggle, onOptions }: P
 
   return (
     <div className="formats">
-      {/* SPEC 3.5：TickTick / 滴答清单用户的提示放在格式卡片区顶部 */}
-      <p className="ticktick-tip">
-        {t("app.formats.ticktick")}{" "}
-        <a href={ticktickHelp} target="_blank" rel="noopener noreferrer">
-          {t("app.formats.ticktickLink")}
-        </a>
-      </p>
+      {/* SPEC 3.5：目标应用自带 Microsoft To Do 导入时，在格式卡片区顶部提前告知 */}
+      <div className="format-tips">
+        <p>
+          {t("app.formats.ticktick")}{" "}
+          <a href={ticktickHelp} target="_blank" rel="noopener noreferrer">
+            {t("app.formats.ticktickLink")}
+          </a>
+        </p>
+        <p>
+          {t("app.formats.todoist")}{" "}
+          <a href={TODOIST_IMPORTER} target="_blank" rel="noopener noreferrer">
+            {t("app.formats.todoistLink")}
+          </a>
+        </p>
+      </div>
       <div className="format-grid">
         {EXPORTER_ORDER.map((id) => {
           const exporter = EXPORTERS[id];
