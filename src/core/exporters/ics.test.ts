@@ -34,8 +34,12 @@ function expandDates(todo: ICAL.Component, limit = 100): string[] {
 }
 
 describe("ics exporter", () => {
-  const sampleFiles = icsExporter.run(sample, {}, { locale: "zh-CN" }).files;
-  const syntheticResult = icsExporter.run(synthetic, {}, { locale: "zh-CN" });
+  const sampleFiles = icsExporter.run(sample, icsExporter.defaultOptions, {
+    locale: "zh-CN",
+  }).files;
+  const syntheticResult = icsExporter.run(synthetic, icsExporter.defaultOptions, {
+    locale: "zh-CN",
+  });
 
   it("writes one calendar per list", () => {
     expect(sampleFiles.map((f) => f.path)).toEqual(["任务.ics", "🐶Baby购物清单.ics"]);
@@ -148,7 +152,7 @@ describe("ics exporter", () => {
     for (const tz of ["Asia/Shanghai", "UTC"]) {
       const out = icsExporter.run(
         normalize(demoRaw, { timeZone: tz, exportedAt, locale: "zh-CN" }),
-        {},
+        icsExporter.defaultOptions,
         { locale: "zh-CN" },
       );
       for (const file of out.files) checkCalendar(file.content as string);
@@ -160,7 +164,7 @@ describe("ics exporter", () => {
     const demoRaw = demoRawData("zh-CN", "Asia/Shanghai");
     const shanghai = icsExporter.run(
       normalize(demoRaw, { timeZone: "Asia/Shanghai", exportedAt, locale: "zh-CN" }),
-      {},
+      icsExporter.defaultOptions,
       { locale: "zh-CN" },
     );
     expect(shanghai.warnings).toEqual([]);
@@ -171,7 +175,7 @@ describe("ics exporter", () => {
 
     const utc = icsExporter.run(
       normalize(demoRaw, { timeZone: "UTC", exportedAt, locale: "zh-CN" }),
-      {},
+      icsExporter.defaultOptions,
       { locale: "zh-CN" },
     );
     const workUtc = todos(utc.files.find((f) => f.path.includes("工作"))!.content as string);
@@ -275,7 +279,7 @@ describe("ics exporter", () => {
 
     const shOut = icsExporter.run(
       normalize(raw, { timeZone: "Asia/Shanghai", exportedAt, locale: "zh-CN" }),
-      {},
+      icsExporter.defaultOptions,
       { locale: "zh-CN" },
     );
     expect(shOut.warnings).toEqual([]);
@@ -302,7 +306,7 @@ describe("ics exporter", () => {
     // 2. 隔周周一和周日（周一为每周第一天），上海 1 月 18 日改用 UTC 重导（变成跳过周的周日 1 月 17 日）
     const utcOut = icsExporter.run(
       normalize(raw, { timeZone: "UTC", exportedAt, locale: "zh-CN" }),
-      {},
+      icsExporter.defaultOptions,
       { locale: "zh-CN" },
     );
     const utcTodos = todos(utcOut.files[0]!.content as string);
@@ -330,7 +334,10 @@ describe("ics exporter", () => {
     const sameDay = { ...base, id: "SAME", startDate: "2026-04-02", dueDate: "2026-04-02" };
     const inverted = { ...base, id: "INV", startDate: "2026-04-12", dueDate: "2026-04-10" };
     const data = { ...synthetic, lists: [{ ...synthetic.lists[0]!, tasks: [sameDay, inverted] }] };
-    const byUid = todos(icsExporter.run(data, {}, { locale: "en" }).files[0]!.content as string);
+    const byUid = todos(
+      icsExporter.run(data, icsExporter.defaultOptions, { locale: "en" }).files[0]!
+        .content as string,
+    );
 
     const s = byUid.get("SAME@todo-mover")!;
     expect(s.getFirstPropertyValue("dtstart")!.toString()).toBe("2026-04-02T00:00:00");
@@ -346,7 +353,7 @@ describe("ics exporter", () => {
     const weekly = synthetic.lists[0]!.tasks.find((x) => x.id === "SYN_WEEKLY")!;
     const spanned = { ...weekly, id: "SPAN", startDate: "2026-01-05", dueDate: "2026-01-07" };
     const data = { ...synthetic, lists: [{ ...synthetic.lists[0]!, tasks: [spanned] }] };
-    const result = icsExporter.run(data, {}, { locale: "en" });
+    const result = icsExporter.run(data, icsExporter.defaultOptions, { locale: "en" });
     const todo = todos(result.files[0]!.content as string).get("SPAN@todo-mover")!;
     expect(todo.getFirstProperty("dtstart")!.type).toBe("date");
     expect(todo.getFirstProperty("due")!.type).toBe("date");
@@ -364,7 +371,7 @@ describe("ics exporter", () => {
       recurrence: { ...task.recurrence!, range: { ...task.recurrence!.range, startDate: "" } },
     };
     const data = { ...synthetic, lists: [{ ...synthetic.lists[0]!, tasks: [noDue, noStart] }] };
-    const result = icsExporter.run(data, {}, { locale: "en" });
+    const result = icsExporter.run(data, icsExporter.defaultOptions, { locale: "en" });
     const byUid = todos(result.files[0]!.content as string);
     expect(byUid.get("SYN_WEEKLY@todo-mover")!.getFirstPropertyValue("dtstart")!.toString()).toBe(
       "2026-01-05",
@@ -381,7 +388,8 @@ describe("ics exporter", () => {
       ...synthetic,
       lists: [{ ...synthetic.lists[0]!, tasks: [{ ...task, completedDate: "2026-01-01" }] }],
     };
-    const content = icsExporter.run(data, {}, { locale: "en" }).files[0]!.content as string;
+    const content = icsExporter.run(data, icsExporter.defaultOptions, { locale: "en" }).files[0]!
+      .content as string;
     expect(content).not.toContain("COMPLETED:");
   });
 
@@ -391,6 +399,63 @@ describe("ics exporter", () => {
     )!;
     expect(flagged.getFirstPropertyValue("description")).toBe(
       "关联链接:\nRe: 季度报告: https://outlook.live.com/owa/?ItemID=AAMkAGSYNTHETIC&exvsurl=1&viewmodel=ReadMessageItem",
+    );
+  });
+
+  it("exports steps as subtasks linked to their parent when enabled", () => {
+    const base = synthetic.lists[0]!.tasks.find((x) => x.id === "SYN_ESCAPE")!;
+    const task = {
+      ...base,
+      id: "PARENT",
+      notes: "Note",
+      steps: [
+        { id: "S1", title: "Milk, eggs; bread", checked: false, createdAt: "2026-01-01T08:00:00Z" },
+        {
+          id: "S2",
+          title: "Pay",
+          checked: true,
+          checkedAt: "2026-01-02T09:30:00.1234567Z",
+          createdAt: "2026-01-01T08:01:00Z",
+        },
+        { id: "S3", title: "No time", checked: true, createdAt: "2026-01-01T08:02:00Z" },
+      ],
+    };
+    const data = { ...synthetic, lists: [{ ...synthetic.lists[0]!, tasks: [task] }] };
+    const run = (stepsAsSubtasks: boolean) =>
+      icsExporter.run(data, { stepsAsSubtasks }, { locale: "en" }).files[0]!.content as string;
+
+    const byUid = todos(run(true));
+    expect([...byUid.keys()]).toEqual([
+      "PARENT@todo-mover",
+      "PARENT-S1@todo-mover",
+      "PARENT-S2@todo-mover",
+      "PARENT-S3@todo-mover",
+    ]);
+    const parent = byUid.get("PARENT@todo-mover")!;
+    expect(parent.getFirstPropertyValue("description")).toBe("Note");
+    expect(parent.hasProperty("related-to")).toBe(false);
+
+    const open = byUid.get("PARENT-S1@todo-mover")!;
+    expect(open.getFirstPropertyValue("summary")).toBe("Milk, eggs; bread");
+    expect(open.getFirstPropertyValue("related-to")).toBe("PARENT@todo-mover");
+    expect(open.getFirstProperty("related-to")!.getParameter("reltype")).toBe("PARENT");
+    expect(open.getFirstPropertyValue("status")).toBe("NEEDS-ACTION");
+    expect(open.hasProperty("completed")).toBe(false);
+    expect(open.getFirstPropertyValue("created")!.toString()).toBe("2026-01-01T08:00:00Z");
+
+    const done = byUid.get("PARENT-S2@todo-mover")!;
+    expect(done.getFirstPropertyValue("status")).toBe("COMPLETED");
+    expect(done.getFirstPropertyValue("completed")!.toString()).toBe("2026-01-02T09:30:00Z");
+
+    const noTime = byUid.get("PARENT-S3@todo-mover")!;
+    expect(noTime.getFirstPropertyValue("status")).toBe("COMPLETED");
+    expect(noTime.hasProperty("completed")).toBe(false);
+
+    // 默认关闭：步骤仍写在描述里，不产生额外的 VTODO
+    const off = todos(run(false));
+    expect(off.size).toBe(1);
+    expect(off.get("PARENT@todo-mover")!.getFirstPropertyValue("description")).toBe(
+      "Note\n\n[ ] Milk, eggs; bread\n[x] Pay\n[x] No time",
     );
   });
 

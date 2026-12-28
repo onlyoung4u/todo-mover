@@ -1,7 +1,7 @@
 /** ICS（iCalendar VTODO）：Thunderbird / Nextcloud / CalDAV 客户端（SPEC 7.4）。每个清单一个文件。 */
 import { getTranslator, type Translate } from "../../i18n";
 import { resolveRecurrenceStart, toRRule } from "../model/recurrence";
-import type { Task, TodoList, Warning } from "../model/types";
+import type { Step, Task, TodoList, Warning } from "../model/types";
 import { TOOL_VERSION } from "../version";
 import { uniqueFileNamer } from "./files";
 import { escapeText, icsDate, icsUtc, joinLines } from "./icsFormat";
@@ -17,13 +17,26 @@ const STATUS: Record<Task["status"], string> = {
 
 const PRIORITY: Record<Task["importance"], number> = { high: 1, normal: 5, low: 9 };
 
+export type IcsOptions = {
+  /** 每个步骤导出为独立的子任务 VTODO（RELATED-TO 指向父任务），不再写进 DESCRIPTION */
+  stepsAsSubtasks: boolean;
+};
+
 type NoteDates = { start?: string; due?: string };
 
-/** DESCRIPTION：备注 + 步骤清单 + 关联链接 + （必要时）被调整的原始日期，各部分之间空一行。 */
-export function taskDescription(task: Task, t: Translate, noteDates?: NoteDates): string {
+/**
+ * DESCRIPTION：备注 + 步骤清单 + 关联链接 + （必要时）被调整的原始日期，各部分之间空一行。
+ * 步骤导出为子任务时（stepsAsSubtasks）不再重复写入步骤清单。
+ */
+export function taskDescription(
+  task: Task,
+  t: Translate,
+  opts: IcsOptions,
+  noteDates?: NoteDates,
+): string {
   const parts: string[] = [];
   if (task.notes) parts.push(task.notes);
-  if (task.steps.length) {
+  if (task.steps.length && !opts.stepsAsSubtasks) {
     parts.push(task.steps.map((s) => `[${s.checked ? "x" : " "}] ${s.title}`).join("\n"));
   }
   const links = task.links
@@ -149,15 +162,40 @@ export function scheduleFor(task: Task): TaskSchedule {
   };
 }
 
-function vtodo(task: Task, dtstamp: string, t: Translate): { lines: string[]; warning?: Warning } {
+const taskUid = (task: Task) => `${task.id}@todo-mover`;
+
+/** 步骤 → 子任务 VTODO。UID 由任务 ID 和步骤 ID 组成，重复导出时保持不变。 */
+function stepVtodo(step: Step, parent: Task, dtstamp: string): string[] {
+  const lines = [
+    "BEGIN:VTODO",
+    `UID:${parent.id}-${step.id}@todo-mover`,
+    `DTSTAMP:${dtstamp}`,
+    `SUMMARY:${escapeText(step.title)}`,
+    `RELATED-TO;RELTYPE=PARENT:${taskUid(parent)}`,
+    `STATUS:${step.checked ? "COMPLETED" : "NEEDS-ACTION"}`,
+  ];
+  const completed = step.checked && step.checkedAt ? icsUtc(step.checkedAt) : undefined;
+  if (completed) lines.push(`COMPLETED:${completed}`);
+  const created = icsUtc(step.createdAt);
+  if (created) lines.push(`CREATED:${created}`);
+  lines.push("END:VTODO");
+  return lines;
+}
+
+function vtodo(
+  task: Task,
+  dtstamp: string,
+  t: Translate,
+  opts: IcsOptions,
+): { lines: string[]; warning?: Warning } {
   const schedule = scheduleFor(task);
   const lines = [
     "BEGIN:VTODO",
-    `UID:${task.id}@todo-mover`,
+    `UID:${taskUid(task)}`,
     `DTSTAMP:${dtstamp}`,
     `SUMMARY:${escapeText(task.title)}`,
   ];
-  const description = taskDescription(task, t, schedule.noteDates);
+  const description = taskDescription(task, t, opts, schedule.noteDates);
   if (description) lines.push(`DESCRIPTION:${escapeText(description)}`);
   if (schedule.dtstart) {
     lines.push(
@@ -206,13 +244,17 @@ export function listToIcs(
   list: TodoList,
   exportedAt: string,
   t: Translate,
+  opts: IcsOptions,
   warnings?: string[],
 ): string {
   const dtstamp = icsUtc(exportedAt) ?? icsUtc(new Date())!;
   const taskLines: string[] = [];
   for (const task of list.tasks) {
-    const { lines, warning } = vtodo(task, dtstamp, t);
+    const { lines, warning } = vtodo(task, dtstamp, t, opts);
     taskLines.push(...lines);
+    if (opts.stepsAsSubtasks) {
+      for (const step of task.steps) taskLines.push(...stepVtodo(step, task, dtstamp));
+    }
     if (warning) warnings?.push(t(warning.key, warning.params));
   }
   return joinLines([
@@ -226,19 +268,20 @@ export function listToIcs(
   ]);
 }
 
-export const icsExporter: Exporter<Record<string, never>> = {
+export const icsExporter: Exporter<IcsOptions> = {
   id: "ics",
   label: "export.ics.label",
   targets: "export.ics.targets",
   losses: "export.ics.losses",
-  defaultOptions: {},
-  run(data, _opts, ctx) {
+  // 默认关闭：不支持子任务的客户端会把步骤显示成一堆独立任务
+  defaultOptions: { stepsAsSubtasks: false },
+  run(data, opts, ctx) {
     const t = getTranslator(ctx.locale);
     const warnings: string[] = [];
     const name = uniqueFileNamer();
     const files = data.lists.map((list) => ({
       path: name(list.name, ".ics"),
-      content: listToIcs(list, data.meta.exportedAt, t, warnings),
+      content: listToIcs(list, data.meta.exportedAt, t, opts, warnings),
       mime: "text/calendar;charset=utf-8",
     }));
     return { files, warnings };

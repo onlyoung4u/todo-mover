@@ -43,7 +43,7 @@ const zhTW: Messages = {
 
   "export.ics.label": "ICS 行事曆工作",
   "export.ics.targets": "Thunderbird、Nextcloud Tasks 及其他 CalDAV 工作應用程式",
-  "export.ics.losses": "備註格式；步驟與連結寫進描述。不包含附件。",
+  "export.ics.losses": "備註格式；連結寫進描述，步驟預設也寫進描述。不包含附件。",
   "export.todoist.label": "Todoist CSV",
   "export.todoist.targets": "Todoist（每個清單匯入為一個專案）",
   "export.todoist.losses":
@@ -175,6 +175,7 @@ const zhTW: Messages = {
   "opt.markdown.styleObsidian": "Obsidian Tasks 風格（emoji 標記）",
   "opt.markdown.stylePlain": "純文字",
   "opt.markdown.singleFile": "合併為單一 todo.md",
+  "opt.ics.stepsAsSubtasks": "將步驟匯出為子工作（適用於 Nextcloud Tasks 等支援子工作的應用程式）",
   "opt.todoist.includeCompleted": "包含已完成工作（以未完成匯入）",
   "opt.todoist.includeCheckedSteps": "包含已勾選的步驟",
   "opt.todoist.categoriesAsLabels": "把類別轉為 Todoist 標籤",

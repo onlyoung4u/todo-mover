@@ -430,6 +430,13 @@ describe("ExportApp integration", () => {
     act(() => checkboxByLabel("Markdown").click());
     expect(container.querySelectorAll(".format-options").length).toBe(1);
 
+    // 勾选 ICS 后出现"步骤导出为子任务"选项，默认关闭，可以打开
+    act(() => checkboxByLabel("ICS").click());
+    expect(checkboxByLabel("将步骤导出为子任务").checked).toBe(false);
+    act(() => checkboxByLabel("将步骤导出为子任务").click());
+    expect(checkboxByLabel("将步骤导出为子任务").checked).toBe(true);
+    act(() => checkboxByLabel("ICS").click());
+
     // 默认应选中首条任务，右侧详情栏不为空
     expect(container.querySelector(".detail-pane.pane-empty")).toBeNull();
     expect(container.querySelector(".detail-title")?.textContent).toBeTruthy();
