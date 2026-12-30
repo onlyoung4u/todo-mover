@@ -18,15 +18,22 @@ const STATUS: Record<Task["status"], string> = {
 const PRIORITY: Record<Task["importance"], number> = { high: 1, normal: 5, low: 9 };
 
 export type IcsOptions = {
-  /** 每个步骤导出为独立的子任务 VTODO（RELATED-TO 指向父任务），不再写进 DESCRIPTION */
+  /** 未完成任务的每个步骤导出为独立的子任务 VTODO（RELATED-TO 指向父任务），不再写进 DESCRIPTION */
   stepsAsSubtasks: boolean;
 };
+
+/**
+ * 已完成的任务可能还有未勾选的步骤。Nextcloud Tasks 默认不加载已完成的任务，
+ * 这些步骤会变成独立的未完成任务，所以父任务已完成时步骤仍写进 DESCRIPTION。
+ */
+const exportsSubtasks = (task: Task, opts: IcsOptions) =>
+  opts.stepsAsSubtasks && task.status !== "completed";
 
 type NoteDates = { start?: string; due?: string };
 
 /**
  * DESCRIPTION：备注 + 步骤清单 + 关联链接 + （必要时）被调整的原始日期，各部分之间空一行。
- * 步骤导出为子任务时（stepsAsSubtasks）不再重复写入步骤清单。
+ * 步骤导出为子任务时（见 exportsSubtasks）不再重复写入步骤清单。
  */
 export function taskDescription(
   task: Task,
@@ -36,7 +43,7 @@ export function taskDescription(
 ): string {
   const parts: string[] = [];
   if (task.notes) parts.push(task.notes);
-  if (task.steps.length && !opts.stepsAsSubtasks) {
+  if (task.steps.length && !exportsSubtasks(task, opts)) {
     parts.push(task.steps.map((s) => `[${s.checked ? "x" : " "}] ${s.title}`).join("\n"));
   }
   const links = task.links
@@ -252,7 +259,7 @@ export function listToIcs(
   for (const task of list.tasks) {
     const { lines, warning } = vtodo(task, dtstamp, t, opts);
     taskLines.push(...lines);
-    if (opts.stepsAsSubtasks) {
+    if (exportsSubtasks(task, opts)) {
       for (const step of task.steps) taskLines.push(...stepVtodo(step, task, dtstamp));
     }
     if (warning) warnings?.push(t(warning.key, warning.params));

@@ -459,6 +459,19 @@ describe("ics exporter", () => {
     );
   });
 
+  it("keeps steps in the description of completed tasks even when subtasks are enabled", () => {
+    const task = synthetic.lists[0]!.tasks.find((x) => x.id === "SYN_COMPLETED")!;
+    const data = { ...synthetic, lists: [{ ...synthetic.lists[0]!, tasks: [task] }] };
+    const content = icsExporter.run(data, { stepsAsSubtasks: true }, { locale: "en" }).files[0]!
+      .content as string;
+
+    const byUid = todos(content);
+    expect([...byUid.keys()]).toEqual(["SYN_COMPLETED@todo-mover"]);
+    const todo = byUid.get("SYN_COMPLETED@todo-mover")!;
+    expect(todo.getFirstPropertyValue("status")).toBe("COMPLETED");
+    expect(todo.getFirstPropertyValue("description")).toContain("[x] Done step\n[ ] Open step");
+  });
+
   it("uses CRLF and keeps every physical line within 75 bytes", () => {
     for (const file of syntheticResult.files) {
       const content = file.content as string;
