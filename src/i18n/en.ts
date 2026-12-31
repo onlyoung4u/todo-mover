@@ -44,7 +44,7 @@ const en = {
   "export.ics.label": "ICS calendar tasks",
   "export.ics.targets": "Thunderbird, Nextcloud Tasks, and other CalDAV task apps",
   "export.ics.losses":
-    "Note formatting; steps and links are added to the description. Attachments are not included.",
+    "Note formatting; links, and by default steps, are added to the description. Attachments are not included.",
   "export.todoist.label": "Todoist CSV",
   "export.todoist.targets": "Todoist (one project per list)",
   "export.todoist.losses":
@@ -185,6 +185,8 @@ const en = {
   "opt.markdown.styleObsidian": "Obsidian Tasks (emoji markers)",
   "opt.markdown.stylePlain": "Plain text",
   "opt.markdown.singleFile": "Combine into a single todo.md",
+  "opt.ics.stepsAsSubtasks":
+    "Export steps as subtasks (Nextcloud Tasks and other apps that support them)",
   "opt.todoist.includeCompleted": "Include completed tasks (imported as open)",
   "opt.todoist.includeCheckedSteps": "Include checked steps",
   "opt.todoist.categoriesAsLabels": "Turn categories into Todoist labels",

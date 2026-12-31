@@ -74,6 +74,18 @@ function FormatOptions({
         </div>
       );
     }
+    case "ics": {
+      const o = formats.ics.options;
+      return (
+        <div className="format-options">
+          <Check
+            label="opt.ics.stepsAsSubtasks"
+            checked={o.stepsAsSubtasks}
+            onChange={(v) => onOptions("ics", { stepsAsSubtasks: v })}
+          />
+        </div>
+      );
+    }
     case "todoist": {
       const o = formats.todoist.options;
       return (
