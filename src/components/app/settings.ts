@@ -38,6 +38,29 @@ export function initialSettings(
   };
 }
 
+/**
+ * 重新读取后沿用之前的设置。勾选按清单 ID 沿用：用户取消勾选的仍不勾选，
+ * 新出现的清单和上次读取失败的清单默认勾选。
+ */
+export function carryOverSettings(
+  settings: Settings,
+  previous: { raw: RawData; failedListIds: ReadonlySet<string> },
+  next: { raw: RawData; failedListIds: ReadonlySet<string> },
+): Settings {
+  const selected = new Set(settings.selectedListIds);
+  const unchecked = new Set(
+    previous.raw.lists
+      .map((l) => l.id)
+      .filter((id) => !previous.failedListIds.has(id) && !selected.has(id)),
+  );
+  return {
+    ...settings,
+    selectedListIds: next.raw.lists
+      .map((l) => l.id)
+      .filter((id) => !next.failedListIds.has(id) && !unchecked.has(id)),
+  };
+}
+
 export function enabledFormats(formats: FormatState, allowThings: boolean): FormatRequest[] {
   return EXPORTER_ORDER.filter((id) => formats[id].enabled && (id !== "things" || allowThings)).map(
     (id) => ({ id, options: formats[id].options }) as FormatRequest,

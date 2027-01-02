@@ -133,6 +133,12 @@
   border-color: var(--accent);
 }
 
+.bar-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .option {
   display: flex;
   align-items: flex-start;
