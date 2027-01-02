@@ -100,6 +100,7 @@ describe("parseBackup", () => {
     backup.meta.account = { displayName: "A", username: 42, extra: "x" };
     backup.meta.incomplete = {
       lists: [{ id: "L1", name: "Failed", extra: 1 }, { id: 99 }],
+      listsMayBeMissing: true,
       attachmentMetadata: [
         { listId: "L2", taskId: "T1", taskTitle: "Task" },
         { listId: "L2", taskId: 123 },
@@ -110,9 +111,13 @@ describe("parseBackup", () => {
     expect(parsed.meta.account).toEqual({ displayName: "A" });
     expect(parsed.meta.incomplete).toEqual({
       lists: [{ id: "L1", name: "Failed" }],
+      listsMayBeMissing: true,
       attachmentMetadata: [{ listId: "L2", taskId: "T1", taskTitle: "Task" }],
       attachmentContent: [{ taskId: "T1", attachmentId: "A1", name: "a.pdf" }],
     });
+
+    backup.meta.incomplete = { listsMayBeMissing: "yes" };
+    expect(parseBackup(JSON.stringify(backup)).meta).not.toHaveProperty("incomplete");
   });
 
   it("rejects invalid input with a specific code", () => {

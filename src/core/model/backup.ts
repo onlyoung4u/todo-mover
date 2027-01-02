@@ -55,6 +55,7 @@ function cleanIncomplete(value: unknown): Incomplete | undefined {
       .map(({ id, name }) => ({ id, name }));
     if (lists.length) out.lists = lists;
   }
+  if (value.listsMayBeMissing === true) out.listsMayBeMissing = true;
   if (Array.isArray(value.attachmentMetadata)) {
     const meta = value.attachmentMetadata
       .filter(

@@ -21,6 +21,9 @@ type Props = {
   attachmentsAvailable: boolean;
   /** 读取失败的清单（可重试） */
   failedListIds: string[];
+  /** 无法确认清单是否读全的原因；有值时提示可能缺少清单 */
+  listsUnverified?: string;
+  onReadAgain: () => void;
   /** 读取附件被拒（见 ExportApp 的 Loaded.attachmentsDenied） */
   attachmentsDenied?: "readOnly" | "readWrite";
   onGrantAttachments: () => void;
@@ -42,6 +45,8 @@ export function PreviewScreen({
   thingsAvailable,
   attachmentsAvailable,
   failedListIds,
+  listsUnverified,
+  onReadAgain,
   attachmentsDenied,
   onGrantAttachments,
   busy,
@@ -149,6 +154,20 @@ export function PreviewScreen({
             {t("app.back")}
           </button>
         </div>
+
+        {listsUnverified !== undefined && (
+          <div className="viewer-alert" role="alert">
+            <span>{t("app.read.listsUnverified", { reason: listsUnverified })}</span>
+            <button
+              type="button"
+              className="button small"
+              disabled={Boolean(busy)}
+              onClick={onReadAgain}
+            >
+              {t("app.read.again")}
+            </button>
+          </div>
+        )}
 
         {failedListIds.length > 0 && (
           <div className="viewer-alert" role="alert">

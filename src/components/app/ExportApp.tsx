@@ -42,6 +42,8 @@ type Loaded = {
   source: Source;
   raw: RawData;
   failures: ListFailure[];
+  /** 无法确认清单是否读全的原因；有值时提示可能缺少清单 */
+  listsError?: unknown;
   /** 附件信息读取失败的任务（只保留仍然缺失的，用于提示原因） */
   attachmentFailures: AttachmentFailure[];
   /** 读取附件被拒："readOnly" 可以尝试授予读写权限；"readWrite" 授权后仍被拒 */
@@ -197,7 +199,7 @@ function App({ guideLinks }: { guideLinks?: Readonly<Record<string, string>> }) 
     setProgress(undefined);
     setView("reading");
     try {
-      const { raw, profile, failures, attachmentFailures, attachmentsDenied } =
+      const { raw, profile, failures, attachmentFailures, attachmentsDenied, listsError } =
         await microsoft.read((p) => {
           if (isCurrent()) setProgress(p);
         });
@@ -207,6 +209,7 @@ function App({ guideLinks }: { guideLinks?: Readonly<Record<string, string>> }) 
         source: { kind: "graph", profile },
         raw,
         failures,
+        listsError,
         attachmentFailures,
         attachmentsDenied: attachmentsDenied ? "readOnly" : undefined,
       });
@@ -453,10 +456,15 @@ function App({ guideLinks }: { guideLinks?: Readonly<Record<string, string>> }) 
       }
       for (const f of current.failures)
         warnings.push(t("app.read.listFailed", { name: f.listName }));
+      const listsUnverified = current.listsError !== undefined;
+      if (listsUnverified) {
+        warnings.push(t("app.read.listsUnverified", { reason: failureReason(current.listsError) }));
+      }
 
       const incomplete: Incomplete | undefined = graph
         ? {
             lists: current.failures.map((f) => ({ id: f.listId, name: f.listName })),
+            ...(listsUnverified ? { listsMayBeMissing: true as const } : {}),
             attachmentMetadata: missingMetadata,
             attachmentContent: contentFailures.map((f) => ({
               taskId: f.taskId,
@@ -543,6 +551,10 @@ function App({ guideLinks }: { guideLinks?: Readonly<Record<string, string>> }) 
           thingsAvailable={thingsAvailable}
           attachmentsAvailable={source.kind === "graph"}
           failedListIds={loaded.failures.map((f) => f.listId)}
+          listsUnverified={
+            loaded.listsError === undefined ? undefined : failureReason(loaded.listsError)
+          }
+          onReadAgain={startReading}
           attachmentsDenied={loaded.attachmentsDenied}
           onGrantAttachments={grantForAttachments}
           busy={busy}

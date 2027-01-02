@@ -240,6 +240,9 @@ const zhCN: Messages = {
   "app.read.retry": "重试",
   "app.read.retrying": "正在重试…",
   "app.read.listFailed": "清单“{name}”读取失败，未包含在导出中。",
+  "app.read.listsUnverified":
+    "清单可能不全：向微软核对清单时出错（{reason}）。请对照 To Do 应用，检查有没有缺少的清单。",
+  "app.read.again": "重新读取",
   "app.error.consentBlocked": "你的组织不允许授权第三方应用。请联系 IT 管理员，或改用个人账号。",
   "app.error.misconfigured":
     "本站的 Azure 应用注册配置有误：回调地址 {uri} 需要登记在“单页应用程序（SPA）”平台下（不是“Web”）。请参考 README 中的自部署指南。详细信息：{message}",

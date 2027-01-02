@@ -19,6 +19,12 @@ type Options = {
   failingLists?: string[];
   /** 读取附件元数据时返回这个状态码（真实情况：个人账号只读权限下返回 401 accessDenied） */
   failingAttachments?: number;
+  /** /me/todo/lists 不返回这些清单，也不报错（issue #3）；delta 仍然返回 */
+  hiddenLists?: string[];
+  /** 读到 delta 的第几页时返回错误（从 1 开始） */
+  failingDelta?: { page: number; status: number; code: string };
+  /** 读取 /me/todo/lists 时返回这个状态码 */
+  failingListsStatus?: number;
   pageSize?: number;
   getToken?: (o?: { forceRefresh?: boolean }) => Promise<string>;
 };
@@ -61,7 +67,36 @@ function fakeGraph(options: Options = {}) {
     if (path === "/me") {
       return respond({ displayName: "Demo User", userPrincipalName: "user@example.com" });
     }
-    if (path === "/me/todo/lists") return respond(paged(url, lists));
+    if (path === "/me/todo/lists") {
+      if (options.failingListsStatus)
+        return respond({ error: { code: "accessDenied" } }, options.failingListsStatus);
+      return respond(
+        paged(
+          url,
+          lists.filter((l) => !options.hiddenLists?.includes(l.id)),
+        ),
+      );
+    }
+    if (path === "/me/todo/lists/delta") {
+      const page = Number(url.searchParams.get("$skiptoken") ?? 1);
+      const failure = options.failingDelta;
+      if (failure?.page === page) return respond({ error: { code: failure.code } }, failure.status);
+      // 顺序与 /me/todo/lists 不同，每页 2 个，并带有重复项和已删除的清单；最后一页为空（真实情况）
+      const items = [
+        ...lists.toReversed(),
+        lists[0],
+        { id: "SYN_LIST_REMOVED", "@removed": { reason: "deleted" } },
+      ];
+      const value = items.slice((page - 1) * 2, page * 2);
+      const link = (query: string) => `https://graph.microsoft.com/v1.0${path}?${query}`;
+      return respond({
+        "@odata.context": CONTEXT,
+        value,
+        ...(value.length
+          ? { "@odata.nextLink": link(`$skiptoken=${page + 1}`) }
+          : { "@odata.deltaLink": link("$deltatoken=latest") }),
+      });
+    }
 
     if ((m = path.match(/^\/me\/todo\/lists\/([^/]+)\/tasks$/))) {
       const listId = decodeURIComponent(m[1]!);
@@ -131,15 +166,70 @@ describe("fetchTodoData", () => {
   it("reads every list and task, following pagination", async () => {
     const { client, requests } = fakeGraph({ pageSize: 50 });
     const progress: FetchProgress[] = [];
-    const { raw, failures } = await fetchTodoData(client, (p) => progress.push(p));
+    const { raw, failures, listsError } = await fetchTodoData(client, (p) => progress.push(p));
 
     expect(failures).toEqual([]);
+    expect(listsError).toBeUndefined();
     expect(raw.lists.map((l) => l.id)).toEqual(synthetic.lists.value.map((l) => l.id));
     expect(raw.tasksByListId.SYN_LIST_BULK).toHaveLength(125);
     expect(raw.tasksByListId.SYN_LIST_MAIN).toHaveLength(14);
     // 125 条任务按每页 50 条分 3 页读取
     expect(requests.filter((r) => r.includes("SYN_LIST_BULK/tasks"))).toHaveLength(3);
     expect(progress.at(-1)).toMatchObject({ listsDone: 4, listsTotal: 4, tasks: 142 });
+  });
+
+  it("adds the lists that /me/todo/lists silently leaves out, after the ones it returns", async () => {
+    const { client, requests } = fakeGraph({
+      hiddenLists: ["SYN_LIST_MAIN", "SYN_LIST_SHARED"],
+    });
+    const { raw, failures, listsError } = await fetchTodoData(client);
+
+    expect(listsError).toBeUndefined();
+    expect(failures).toEqual([]);
+    // 重复项和 @removed 的清单不会出现
+    expect(raw.lists.map((l) => l.id)).toEqual([
+      ...synthetic.lists.value
+        .map((l) => l.id)
+        .filter((id) => id !== "SYN_LIST_MAIN" && id !== "SYN_LIST_SHARED"),
+      "SYN_LIST_SHARED",
+      "SYN_LIST_MAIN",
+    ]);
+    expect(raw.tasksByListId.SYN_LIST_MAIN).toHaveLength(14);
+    expect(raw.tasksByListId.SYN_LIST_SHARED).toHaveLength(2);
+    // delta 一直读到最后的空页
+    expect(requests.filter((r) => r.includes("/lists/delta"))).toHaveLength(4);
+  });
+
+  it("keeps what was read when delta fails halfway, and reports that lists may be missing", async () => {
+    const last = synthetic.lists.value.at(-1)!.id;
+    const { raw, failures, listsError } = await fetchTodoData(
+      fakeGraph({
+        hiddenLists: ["SYN_LIST_MAIN", last],
+        // 真实情况：delta 第二页返回 400 InvalidDeltaToken
+        failingDelta: { page: 2, status: 400, code: "invalidRequest" },
+      }).client,
+    );
+    expect(listsError).toMatchObject({ status: 400, code: "invalidRequest" });
+    expect(failures).toEqual([]);
+    const ids = raw.lists.map((l) => l.id);
+    expect(ids).toHaveLength(3);
+    expect(ids.at(-1)).toBe(last);
+    expect(ids).not.toContain("SYN_LIST_MAIN");
+    expect(Object.keys(raw.tasksByListId).sort()).toEqual([...ids].sort());
+  });
+
+  it.each([403, 404, 500])("still reads /me/todo/lists when delta returns %i", async (status) => {
+    const { raw, listsError } = await fetchTodoData(
+      fakeGraph({ failingDelta: { page: 1, status, code: "failed" } }).client,
+    );
+    expect(listsError).toMatchObject({ status });
+    expect(raw.lists.map((l) => l.id)).toEqual(synthetic.lists.value.map((l) => l.id));
+  });
+
+  it("throws when /me/todo/lists itself is refused", async () => {
+    const { client, requests } = fakeGraph({ failingListsStatus: 403 });
+    await expect(fetchTodoData(client)).rejects.toMatchObject({ status: 403 });
+    expect(requests).toEqual(["/v1.0/me/todo/lists"]);
   });
 
   it("keeps raw objects but strips @odata.context (including nested ones) and graph tips", async () => {

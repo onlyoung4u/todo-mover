@@ -28,6 +28,8 @@ export type FetchResult = {
   raw: RawData;
   failures: ListFailure[];
   attachmentFailures: AttachmentFailure[];
+  /** 核对清单是否读全时出错（见 fetchLists）；有值表示可能还有没读到的清单 */
+  listsError?: unknown;
 };
 
 export type Profile = { displayName?: string; username?: string };
@@ -41,6 +43,38 @@ export async function fetchProfile(client: GraphClient): Promise<Profile> {
     userPrincipalName?: string;
   }>("/me?$select=displayName,mail,userPrincipalName");
   return { displayName: me.displayName, username: me.mail || me.userPrincipalName };
+}
+
+/**
+ * 读取全部清单。`/me/todo/lists` 会漏掉一部分清单，而且不报错、也没有 nextLink
+ * （issue #3；实测约 100 个普通清单后截断），所以再用 `/me/todo/lists/delta` 读一遍，按 ID 合并：
+ * 沿用前者的顺序，delta 多出来的排在后面。两个接口返回的 ID 和字段一致，只读权限都能用。
+ *
+ * delta 出错不影响已经读到的清单（包括 delta 出错前的几页），错误放在 error 里，由界面提示可能不全。
+ * 不要给 delta 加 `Prefer: odata.maxpagesize`：实测每页 1 或 2 个时，第二页会返回 400 InvalidDeltaToken。
+ */
+async function fetchLists(
+  client: GraphClient,
+): Promise<{ lists: GraphTodoTaskList[]; error?: unknown }> {
+  const lists = new Map<string, GraphTodoTaskList>();
+  for (const list of await client.getAll<GraphTodoTaskList>("/me/todo/lists")) {
+    lists.set(list.id, list);
+  }
+  let error: unknown;
+  try {
+    const pages = client.pages<GraphTodoTaskList & { "@removed"?: unknown }>(
+      "/me/todo/lists/delta",
+    );
+    for await (const page of pages) {
+      for (const list of page) {
+        // delta 可能重复返回同一个清单，已有的不再覆盖
+        if (!list["@removed"] && !lists.has(list.id)) lists.set(list.id, list);
+      }
+    }
+  } catch (e) {
+    error = e;
+  }
+  return { lists: cleanGraphObject([...lists.values()]), error };
 }
 
 /**
@@ -150,7 +184,8 @@ export async function fetchTasksForLists(
 }
 
 /**
- * 读取全部清单、任务和附件元数据。读取清单本身失败（例如 403）会直接抛出。
+ * 读取全部清单、任务和附件元数据。读取清单本身失败（例如 403）会直接抛出；
+ * 只是无法确认清单是否读全时不抛出，通过 listsError 返回。
  * 附件元数据（名称、大小）很小，读取时一并获取，预览里才能显示附件；
  * 它的失败不影响清单本身，单独返回（例如只读权限下被拒，界面可以提示授予读写权限）。
  */
@@ -158,14 +193,14 @@ export async function fetchTodoData(
   client: GraphClient,
   onProgress?: (p: FetchProgress) => void,
 ): Promise<FetchResult> {
-  const lists = cleanGraphObject(await client.getAll<GraphTodoTaskList>("/me/todo/lists"));
+  const { lists, error: listsError } = await fetchLists(client);
   const raw: RawData = { lists, tasksByListId: {}, attachmentsByTaskId: {} };
   const failures = await fetchTasksForLists(client, raw, lists, onProgress);
   const tasks = Object.values(raw.tasksByListId).reduce((n, t) => n + t.length, 0);
   const attachmentFailures = await fetchAttachmentMetadata(client, raw, undefined, (p) =>
     onProgress?.({ listsDone: lists.length, listsTotal: lists.length, tasks, attachments: p }),
   );
-  return { raw, failures, attachmentFailures };
+  return { raw, failures, attachmentFailures, listsError };
 }
 
 /** 附件请求是否因为权限被拒（client 已对 401 刷新过一次 token，仍然 401 / 403 就是权限问题） */
