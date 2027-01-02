@@ -253,6 +253,9 @@ const en = {
   "app.read.retry": "Retry",
   "app.read.retrying": "Retrying…",
   "app.read.listFailed": "List “{name}” couldn't be read and is not included.",
+  "app.read.listsUnverified":
+    "Some lists may be missing: checking the full set of lists with Microsoft failed ({reason}). Please compare with the To Do app to see if any are missing.",
+  "app.read.again": "Read again",
   "app.error.consentBlocked":
     "Your organization doesn't allow authorizing third-party apps. Please contact your IT administrator, or use a personal account.",
   "app.error.misconfigured":

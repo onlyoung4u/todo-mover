@@ -212,6 +212,21 @@ describe("incomplete exports", () => {
     expect(JSON.parse(clean.files[0]!.content as string).meta).not.toHaveProperty("incomplete");
   });
 
+  it("records that lists may be missing even when no failed list is known", () => {
+    const out = runExport({
+      raw: syntheticRawData(),
+      selection: { listIds: ["SYN_LIST_SHARED"], includeCompleted: false },
+      timeZone: "UTC",
+      locale: "en",
+      formats: [fmt("json")],
+      exportedAt,
+      incomplete: { lists: [], listsMayBeMissing: true, attachmentMetadata: [] },
+    });
+    expect(JSON.parse(out.files[0]!.content as string).meta.incomplete).toEqual({
+      listsMayBeMissing: true,
+    });
+  });
+
   it("leaves meta.incomplete out when nothing is missing", () => {
     const out = runExport({
       raw: syntheticRawData(),

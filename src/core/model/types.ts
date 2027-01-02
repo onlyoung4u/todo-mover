@@ -31,6 +31,8 @@ export type ExportData = {
 export type Incomplete = {
   /** 读取失败、没有包含在本次导出中的清单 */
   lists?: { id: string; name: string }[];
+  /** 无法确认清单是否读全：可能还有既不在本次导出、也不在 lists 里的清单 */
+  listsMayBeMissing?: true;
   /** 任务已导出，但附件信息（有哪些附件）没有读到 */
   attachmentMetadata?: { listId: string; taskId: string; taskTitle: string }[];
   /** 附件信息已读到，但附件内容下载失败、没有放进压缩包 */

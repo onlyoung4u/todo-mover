@@ -87,7 +87,7 @@ function attachmentFiles(data: ExportData, store: ReadonlyMap<string, Uint8Array
 
 /**
  * 按本次实际导出的任务裁剪 incomplete 记录：
- * - lists 记录当初没读到的清单（不在 raw 中），原样保留；
+ * - lists 记录当初没读到的清单（不在 raw 中），和 listsMayBeMissing 一样原样保留；
  * - attachmentMetadata / attachmentContent 只保留属于本次已选任务的条目，
  *   避免离线重导部分清单或排除已完成任务时带出未选任务的标题和附件名。
  * 空数组字段一并去掉；全部为空时返回 undefined。
@@ -99,6 +99,7 @@ function scopeIncomplete(incomplete: Incomplete | undefined, raw: RawData): Inco
   );
   const out: Incomplete = {};
   if (incomplete.lists?.length) out.lists = incomplete.lists;
+  if (incomplete.listsMayBeMissing) out.listsMayBeMissing = true;
   const meta = incomplete.attachmentMetadata?.filter((m) => taskIds.has(m.taskId));
   if (meta?.length) out.attachmentMetadata = meta;
   const content = incomplete.attachmentContent?.filter((c) => taskIds.has(c.taskId));

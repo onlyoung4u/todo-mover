@@ -57,6 +57,25 @@ describe("GraphClient", () => {
     expect(calls).toHaveLength(3);
   });
 
+  it("hands out the pages read before a later page fails", async () => {
+    const { client } = setup((url) =>
+      url.includes("page=2")
+        ? json({ error: { code: "invalidRequest" } }, { status: 400 })
+        : json({
+            value: [1, 2],
+            "@odata.nextLink": "https://graph.microsoft.com/v1.0/me/todo/lists?page=2",
+          }),
+    );
+    const seen: number[] = [];
+    await expect(
+      (async () => {
+        for await (const page of client.pages<number>("/me/todo/lists")) seen.push(...page);
+      })(),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(seen).toEqual([1, 2]);
+    await expect(client.getAll("/me/todo/lists")).rejects.toMatchObject({ status: 400 });
+  });
+
   it("refuses to send the token to another host", async () => {
     const { client, calls } = setup(() =>
       json({ value: [1], "@odata.nextLink": "https://evil.example.com/steal" }),

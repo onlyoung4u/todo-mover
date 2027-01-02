@@ -153,15 +153,20 @@ export class GraphClient {
     return this.send(pathOrUrl, (response) => response.json() as Promise<T>);
   }
 
-  /** 读取集合接口的全部分页 */
-  async getAll<T>(pathOrUrl: string): Promise<T[]> {
-    const items: T[] = [];
+  /** 逐页读取集合接口。中途出错时抛出，但之前已产出的页仍然可用 */
+  async *pages<T>(pathOrUrl: string): AsyncGenerator<T[], void, undefined> {
     let next: string | undefined = pathOrUrl;
     while (next) {
       const page: GraphCollection<T> = await this.getJson<GraphCollection<T>>(next);
-      items.push(...(page.value ?? []));
+      yield page.value ?? [];
       next = page["@odata.nextLink"];
     }
+  }
+
+  /** 读取集合接口的全部分页；任何一页出错都会抛出 */
+  async getAll<T>(pathOrUrl: string): Promise<T[]> {
+    const items: T[] = [];
+    for await (const page of this.pages<T>(pathOrUrl)) items.push(...page);
     return items;
   }
 

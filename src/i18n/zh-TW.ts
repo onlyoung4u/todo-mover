@@ -240,6 +240,9 @@ const zhTW: Messages = {
   "app.read.retry": "重試",
   "app.read.retrying": "正在重試…",
   "app.read.listFailed": "清單「{name}」讀取失敗，未包含在匯出中。",
+  "app.read.listsUnverified":
+    "清單可能不完整：向 Microsoft 核對清單時發生錯誤（{reason}）。請對照 To Do 應用程式，檢查是否缺少清單。",
+  "app.read.again": "重新讀取",
   "app.error.consentBlocked":
     "你的組織不允許授權第三方應用程式。請聯絡 IT 管理員，或改用個人帳戶。",
   "app.error.misconfigured":

@@ -9,7 +9,7 @@ import { getTranslator, type Locale, type Translate } from "../../i18n";
 import { TOOL_VERSION } from "../version";
 import { isValidTimeZone, toCompletedDate, toLocalDate, toReminder } from "./dates";
 import { normalizeNotes } from "./html";
-import type { ExportData, Task, TodoList, Warning } from "./types";
+import type { ExportData, Incomplete, Task, TodoList, Warning } from "./types";
 
 export type NormalizeOptions = {
   /** 导出时区（IANA） */
@@ -141,7 +141,8 @@ export function normalize(raw: RawData, options: NormalizeOptions): ExportData {
     exportTimeZone: timeZone,
   };
   if (options.account) meta.account = options.account;
-  if (options.incomplete && Object.values(options.incomplete).some((v) => v?.length)) {
+  const isMissing = (v: Incomplete[keyof Incomplete]) => v === true || Boolean(v?.length);
+  if (options.incomplete && Object.values(options.incomplete).some(isMissing)) {
     meta.incomplete = options.incomplete;
   }
 

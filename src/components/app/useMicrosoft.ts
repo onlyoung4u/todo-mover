@@ -31,6 +31,8 @@ export type ReadResult = {
   attachmentFailures: AttachmentFailure[];
   /** 读取附件元数据时被微软以权限不足拒绝 */
   attachmentsDenied: boolean;
+  /** 核对清单是否读全时出错；有值表示可能还有没读到的清单 */
+  listsError?: unknown;
 };
 
 /** 附件信息读取的结果：哪些任务失败，以及是否因为权限不足 */
@@ -123,12 +125,12 @@ export function useMicrosoft(clientId: string | undefined, onRedirectSignIn: () 
   /** 读取账号信息和全部清单、任务 */
   const read = useCallback(async (onProgress: (p: FetchProgress) => void): Promise<ReadResult> => {
     const { m, g } = need();
-    const [profile, { raw, failures, attachmentFailures }] = await Promise.all([
+    const [profile, { raw, failures, attachmentFailures, listsError }] = await Promise.all([
       m.fetch.fetchProfile(g),
       m.fetch.fetchTodoData(g, onProgress),
     ]);
     const attachmentsDenied = attachmentFailures.some((f) => m.fetch.isAccessDenied(f.error));
-    return { raw, profile, failures, attachmentFailures, attachmentsDenied };
+    return { raw, profile, failures, attachmentFailures, attachmentsDenied, listsError };
   }, []);
 
   /**

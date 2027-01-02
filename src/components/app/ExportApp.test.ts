@@ -224,6 +224,47 @@ describe("ExportApp integration", () => {
     expect(container.querySelector(".start")).not.toBeNull();
   });
 
+  it("warns when the set of lists could not be verified, in the preview, the result and the backup", async () => {
+    mockMs.read.mockResolvedValueOnce({
+      raw: syntheticRawData(),
+      profile: { displayName: "Test User", username: "user@example.com" },
+      failures: [],
+      attachmentFailures: [],
+      attachmentsDenied: false,
+      listsError: new GraphError(400, "invalidRequest", "Invalid request"),
+    });
+    await mountAndSignIn();
+    const warning = "清单可能不全：向微软核对清单时出错（HTTP 400 invalidRequest）";
+    expect(container.querySelector(".viewer-alert")?.textContent).toContain(warning);
+
+    await act(async () => {
+      buttonByText("导出").click();
+    });
+    await flush();
+    expect(container.querySelector(".done-screen")?.textContent).toContain(warning);
+    const backup = JSON.parse(downloadSpy.mock.calls[0]![1] as string);
+    expect(backup.meta.incomplete).toEqual({ listsMayBeMissing: true });
+  });
+
+  it("reads everything again from the warning, which goes away once the lists are verified", async () => {
+    mockMs.read.mockResolvedValueOnce({
+      raw: syntheticRawData(),
+      profile: { displayName: "Test User", username: "user@example.com" },
+      failures: [],
+      attachmentFailures: [],
+      attachmentsDenied: false,
+      listsError: new GraphError(0, "network_error", "offline"),
+    });
+    await mountAndSignIn();
+    await act(async () => {
+      buttonByText("重新读取").click();
+    });
+    await flush();
+    expect(mockMs.read).toHaveBeenCalledTimes(2);
+    expect(container.querySelector(".preview-screen")).not.toBeNull();
+    expect(container.querySelector(".viewer-alert")).toBeNull();
+  });
+
   it("strips unselected tasks from meta.incomplete when re-exporting a partial backup offline", async () => {
     const raw = syntheticRawData();
     const initialBackup = runExport({
