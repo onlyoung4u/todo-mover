@@ -24,7 +24,7 @@ import { StartScreen } from "./StartScreen";
 import { downloadFile, isAppleDevice } from "./browser";
 import { errorText, failureReason, toUiError, type UiError } from "./errors";
 import { I18nProvider, useI18n } from "./i18n";
-import { enabledFormats, initialSettings, type Settings } from "./settings";
+import { carryOverSettings, enabledFormats, initialSettings, type Settings } from "./settings";
 import { useMicrosoft } from "./useMicrosoft";
 
 type Source =
@@ -51,6 +51,8 @@ type Loaded = {
   /** 打开的 JSON 备份本身就不完整（导出时记录在 meta.incomplete） */
   importedIncomplete?: Incomplete;
 };
+
+const failedListIds = (data: Loaded) => new Set(data.failures.map((f) => f.listId));
 
 /** 合并附件信息的失败记录：新结果覆盖旧的，已经读到的任务去掉 */
 function mergeAttachmentFailures(
@@ -133,11 +135,13 @@ function App({ guideLinks }: { guideLinks?: Readonly<Record<string, string>> }) 
     resolve?.(false);
   }
 
-  function load(next: Loaded, timeZone = defaultTimeZone()) {
+  function load(
+    next: Loaded,
+    nextSettings = initialSettings(next.raw, defaultTimeZone(), failedListIds(next)),
+  ) {
     invalidate();
     setLoaded(next);
-    const failed = new Set(next.failures.map((f) => f.listId));
-    setSettings(initialSettings(next.raw, timeZone, failed));
+    setSettings(nextSettings);
     setDone(undefined);
     setView("preview");
     window.scrollTo(0, 0);
@@ -191,7 +195,11 @@ function App({ guideLinks }: { guideLinks?: Readonly<Record<string, string>> }) 
     }
   }
 
-  async function startReading() {
+  /**
+   * 读取微软账号里的数据。previous 有值表示在预览页重新读取：
+   * 成功后沿用之前的设置，失败时回到预览页，已读取的数据保留。
+   */
+  async function readAccount(previous?: { loaded: Loaded; settings: Settings }) {
     invalidate();
     const gen = sessionGen.current;
     const isCurrent = () => sessionGen.current === gen;
@@ -205,19 +213,41 @@ function App({ guideLinks }: { guideLinks?: Readonly<Record<string, string>> }) 
         });
       if (!isCurrent()) return;
       attachmentStore.current = new Map();
-      load({
+      const next: Loaded = {
         source: { kind: "graph", profile },
         raw,
         failures,
         listsError,
         attachmentFailures,
         attachmentsDenied: attachmentsDenied ? "readOnly" : undefined,
-      });
+      };
+      load(
+        next,
+        previous &&
+          carryOverSettings(
+            previous.settings,
+            { raw: previous.loaded.raw, failedListIds: failedListIds(previous.loaded) },
+            { raw, failedListIds: failedListIds(next) },
+          ),
+      );
     } catch (e) {
       if (!isCurrent()) return;
+      if (previous) {
+        setView("preview");
+        showError(e);
+        return;
+      }
       setAuthError(handleError(e));
       setView("start");
     }
+  }
+
+  function startReading() {
+    return readAccount();
+  }
+
+  async function readAgain() {
+    if (loaded && settings) await readAccount({ loaded, settings });
   }
 
   async function signInAndRead() {
@@ -281,7 +311,12 @@ function App({ guideLinks }: { guideLinks?: Readonly<Record<string, string>> }) 
         attachmentFailures: [],
         importedIncomplete: backup.meta.incomplete,
       },
-      isValidTimeZone(backup.meta.exportTimeZone) ? backup.meta.exportTimeZone : defaultTimeZone(),
+      initialSettings(
+        backup.raw,
+        isValidTimeZone(backup.meta.exportTimeZone)
+          ? backup.meta.exportTimeZone
+          : defaultTimeZone(),
+      ),
     );
   }
 
@@ -382,7 +417,7 @@ function App({ guideLinks }: { guideLinks?: Readonly<Record<string, string>> }) 
     try {
       const warnings: string[] = [];
       const graph = current.source.kind === "graph";
-      const failedIds = new Set(current.failures.map((f) => f.listId));
+      const failedIds = failedListIds(current);
       // 读取失败的清单不能被勾选；这里再兜底一次，避免把它们当成空清单写进备份
       const listIds = settings.selectedListIds.filter((id) => !failedIds.has(id));
       const scope: AttachmentScope = { listIds, includeCompleted: settings.includeCompleted };
@@ -554,7 +589,7 @@ function App({ guideLinks }: { guideLinks?: Readonly<Record<string, string>> }) 
           listsUnverified={
             loaded.listsError === undefined ? undefined : failureReason(loaded.listsError)
           }
-          onReadAgain={startReading}
+          onReadAgain={source.kind === "graph" ? readAgain : undefined}
           attachmentsDenied={loaded.attachmentsDenied}
           onGrantAttachments={grantForAttachments}
           busy={busy}

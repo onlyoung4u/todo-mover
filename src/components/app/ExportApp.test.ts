@@ -265,6 +265,93 @@ describe("ExportApp integration", () => {
     expect(container.querySelector(".viewer-alert")).toBeNull();
   });
 
+  it("reads the account again from the preview and keeps the settings", async () => {
+    await mountAndSignIn();
+    const before = syntheticRawData();
+    const nameOf = (id: string) => before.lists.find((l) => l.id === id)!.displayName;
+    act(() => checkboxByLabel("Markdown").click());
+    act(() => checkboxByLabel("包含已完成的任务").click());
+    act(() => checkboxByLabel(nameOf("SYN_LIST_SHARED")).click());
+
+    // 在 To Do 里删掉一个清单、新建一个清单之后重新读取
+    const raw = syntheticRawData();
+    raw.lists = raw.lists.filter((l) => l.id !== "SYN_LIST_BULK");
+    delete raw.tasksByListId.SYN_LIST_BULK;
+    raw.lists.push({ ...raw.lists[0]!, id: "NEW", displayName: "新清单" });
+    raw.tasksByListId.NEW = [];
+    mockMs.read.mockResolvedValueOnce({
+      raw,
+      profile: { displayName: "Test User", username: "user@example.com" },
+      failures: [],
+      attachmentFailures: [],
+      attachmentsDenied: false,
+    });
+    await act(async () => {
+      buttonByText("重新读取").click();
+    });
+    await flush();
+
+    expect(mockMs.read).toHaveBeenCalledTimes(2);
+    expect(mockMs.signIn).toHaveBeenCalledTimes(1);
+    expect(checkboxByLabel("Markdown").checked).toBe(true);
+    expect(checkboxByLabel("包含已完成的任务").checked).toBe(false);
+    const rows = Array.from(container.querySelectorAll<HTMLInputElement>(".list-rows input"));
+    expect(rows.map((el) => [el.getAttribute("aria-label"), el.checked])).toEqual(
+      raw.lists.map((l) => [l.displayName, l.id !== "SYN_LIST_SHARED"]),
+    );
+  });
+
+  it("keeps the data that was already read when reading again fails", async () => {
+    const consoleErr = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await mountAndSignIn();
+      act(() => checkboxByLabel("Markdown").click());
+      const listCount = container.querySelectorAll(".list-rows li").length;
+
+      mockMs.read.mockRejectedValueOnce(new GraphError(0, "network_error", "offline"));
+      await act(async () => {
+        buttonByText("重新读取").click();
+      });
+      await flush();
+
+      expect(container.querySelector(".inline-error")?.textContent).toContain("无法连接");
+      expect(container.querySelectorAll(".list-rows li")).toHaveLength(listCount);
+      expect(checkboxByLabel("Markdown").checked).toBe(true);
+    } finally {
+      consoleErr.mockRestore();
+    }
+  });
+
+  it("selects a list that failed before once it can be read again", async () => {
+    const raw = syntheticRawData();
+    delete raw.tasksByListId.SYN_LIST_SHARED;
+    const name = raw.lists.find((l) => l.id === "SYN_LIST_SHARED")!.displayName;
+    mockMs.read.mockResolvedValueOnce({
+      raw,
+      profile: { displayName: "Test User", username: "user@example.com" },
+      failures: [{ listId: "SYN_LIST_SHARED", listName: name, error: new Error("boom") }],
+      attachmentFailures: [],
+      attachmentsDenied: false,
+    });
+    await mountAndSignIn();
+    expect(checkboxByLabel(name).checked).toBe(false);
+    await act(async () => {
+      buttonByText("重新读取").click();
+    });
+    await flush();
+    expect(checkboxByLabel(name).checked).toBe(true);
+  });
+
+  it("offers reading again only for a Microsoft account", async () => {
+    act(() => {
+      root!.render(createElement(ExportApp, { locale: "zh-CN" }));
+    });
+    act(() => buttonByText("先看演示").click());
+    await flush();
+    expect(container.querySelector(".preview-screen")).not.toBeNull();
+    expect(container.textContent).not.toContain("重新读取");
+  });
+
   it("strips unselected tasks from meta.incomplete when re-exporting a partial backup offline", async () => {
     const raw = syntheticRawData();
     const initialBackup = runExport({

@@ -23,7 +23,8 @@ type Props = {
   failedListIds: string[];
   /** 无法确认清单是否读全的原因；有值时提示可能缺少清单 */
   listsUnverified?: string;
-  onReadAgain: () => void;
+  /** 重新读取微软账号里的数据；演示和导入的备份没有 */
+  onReadAgain?: () => void;
   /** 读取附件被拒（见 ExportApp 的 Loaded.attachmentsDenied） */
   attachmentsDenied?: "readOnly" | "readWrite";
   onGrantAttachments: () => void;
@@ -145,6 +146,16 @@ export function PreviewScreen({
             <LockIcon />
             {t("landing.local")}
           </span>
+          {onReadAgain && (
+            <button
+              type="button"
+              className="bar-button"
+              disabled={Boolean(busy)}
+              onClick={onReadAgain}
+            >
+              {t("app.read.again")}
+            </button>
+          )}
           {onSignOut && (
             <button type="button" className="bar-button" onClick={onSignOut}>
               {t("app.signOut")}
